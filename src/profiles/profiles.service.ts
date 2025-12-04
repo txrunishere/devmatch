@@ -1,13 +1,16 @@
-import { Injectable } from '@nestjs/common';
-import { randomUUID, UUID } from 'crypto';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-
-type ProfileType = { id: UUID; name: string; description: string };
+import { TProfile } from './types/profile.type';
 
 @Injectable()
 export class ProfilesSercice {
-  private profiles: Array<ProfileType> = [
+  private profiles: Array<TProfile> = [
     {
       id: randomUUID(),
       name: 'Doris Dickens',
@@ -28,22 +31,26 @@ export class ProfilesSercice {
     },
   ];
 
-  getAllProfiles() {
+  getAllProfiles(): Array<TProfile> {
     return this.profiles;
   }
 
-  getProfileById(id: string) {
-    return this.profiles.find((profile) => profile.id === id) || [];
-  }
+  getProfileById(id: string): TProfile {
+    const profile = this.profiles.find((profile) => profile.id === id);
 
-  createProfile(createProfileDto: CreateProfileDto) {
-    if (!createProfileDto.name || !createProfileDto.description) {
-      return {
-        error: 'Name and Description fields are required!!',
-      };
+    if (!profile) {
+      throw new NotFoundException(`Profile with ID ${id} not found!!`);
     }
 
-    const profile: ProfileType = {
+    return profile;
+  }
+
+  createProfile(createProfileDto: CreateProfileDto): TProfile {
+    if (!createProfileDto.name || !createProfileDto.description) {
+      throw new BadRequestException('Both fields are required!!');
+    }
+
+    const profile: TProfile = {
       id: randomUUID(),
       ...createProfileDto,
     };
@@ -53,20 +60,26 @@ export class ProfilesSercice {
     return profile;
   }
 
-  updateProfile(updateProfileDto: UpdateProfileDto, id: string) {
+  updateProfile(updateProfileDto: UpdateProfileDto, id: string): TProfile {
     const profile = this.profiles.find((profile) => profile.id === id);
 
-    if (profile) {
-      profile.name = updateProfileDto.name;
-      profile.description = updateProfileDto.description;
-    }
+    if (!profile)
+      throw new NotFoundException(`Profile with ID ${id} not found!!`);
 
-    return profile || {};
+    profile.name = updateProfileDto.name;
+    profile.description = updateProfileDto.description;
+
+    return profile;
   }
 
-  removeProfile(id: string) {
+  removeProfile(id: string): void {
     let profileIndex = this.profiles.findIndex((profile) => profile.id === id);
-    if (profileIndex !== -1) this.profiles.splice(profileIndex, 1);
+
+    if (profileIndex === -1) {
+      throw new NotFoundException(`Profile with ID ${id} not found!!`);
+    }
+
+    this.profiles.splice(profileIndex, 1);
 
     // this.profiles = this.profiles.filter((profile) => profile.id !== id);
   }

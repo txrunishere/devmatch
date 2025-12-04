@@ -8,10 +8,13 @@ import {
   Delete,
   HttpCode,
   HttpStatus,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ProfilesSercice } from './profiles.service';
+import type { UUID } from 'crypto';
+import type { TProfile } from './types/profile.type';
 
 @Controller({ path: 'profiles' })
 export class ProfilesController {
@@ -22,7 +25,7 @@ export class ProfilesController {
    * Get all Profiles
    */
   @Get()
-  getProfiles() {
+  getProfiles(): Array<TProfile> {
     return this.profilesService.getAllProfiles();
   }
 
@@ -31,8 +34,8 @@ export class ProfilesController {
    * Get single Profile
    */
   @Get(':id')
-  getProfile(@Param() param: { id: string }) {
-    return this.profilesService.getProfileById(param.id);
+  getProfile(@Param('id', ParseUUIDPipe) id: UUID): TProfile {
+    return this.profilesService.getProfileById(id);
   }
 
   /**
@@ -41,7 +44,7 @@ export class ProfilesController {
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  createProfile(@Body() createProfileDto: CreateProfileDto) {
+  createProfile(@Body() createProfileDto: CreateProfileDto): TProfile {
     return this.profilesService.createProfile(createProfileDto);
   }
 
@@ -52,8 +55,8 @@ export class ProfilesController {
   @Put(':id')
   updateProfile(
     @Body() updateProfileDto: UpdateProfileDto,
-    @Param('id') id: string,
-  ) {
+    @Param('id', ParseUUIDPipe) id: UUID,
+  ): TProfile {
     return this.profilesService.updateProfile(updateProfileDto, id);
   }
 
@@ -63,7 +66,7 @@ export class ProfilesController {
    */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  deleteProfile(@Param('id') id: string): void {
+  deleteProfile(@Param('id', ParseUUIDPipe) id: UUID): void {
     return this.profilesService.removeProfile(id);
   }
 }
