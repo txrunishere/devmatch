@@ -3,7 +3,6 @@ import {
   Get,
   Param,
   Post,
-  Query,
   Body,
   Put,
   Delete,
@@ -12,16 +11,19 @@ import {
 } from '@nestjs/common';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ProfilesSercice } from './profiles.service';
 
 @Controller({ path: 'profiles' })
 export class ProfilesController {
+  constructor(private readonly profilesService: ProfilesSercice) {}
+
   /**
    * GET /profiles
    * Get all Profiles
    */
   @Get()
-  getProfiles(@Query() query: { location: string; age: string }) {
-    return query || {};
+  getProfiles() {
+    return this.profilesService.getAllProfiles();
   }
 
   /**
@@ -30,7 +32,7 @@ export class ProfilesController {
    */
   @Get(':id')
   getProfile(@Param() param: { id: string }) {
-    return { id: param.id };
+    return this.profilesService.getProfileById(param.id);
   }
 
   /**
@@ -38,10 +40,9 @@ export class ProfilesController {
    * Create new profile
    */
   @Post()
+  @HttpCode(HttpStatus.CREATED)
   createProfile(@Body() createProfileDto: CreateProfileDto) {
-    return {
-      ...createProfileDto,
-    };
+    return this.profilesService.createProfile(createProfileDto);
   }
 
   /**
@@ -53,10 +54,7 @@ export class ProfilesController {
     @Body() updateProfileDto: UpdateProfileDto,
     @Param('id') id: string,
   ) {
-    return {
-      id,
-      ...updateProfileDto,
-    };
+    return this.profilesService.updateProfile(updateProfileDto, id);
   }
 
   /**
@@ -65,10 +63,7 @@ export class ProfilesController {
    */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  deleteProfile(@Param('id') id: string) {
-    return {
-      id,
-      message: 'Profile Deleted!',
-    };
+  deleteProfile(@Param('id') id: string): void {
+    return this.profilesService.removeProfile(id);
   }
 }
